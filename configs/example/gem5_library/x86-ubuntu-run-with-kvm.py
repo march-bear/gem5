@@ -40,6 +40,8 @@ scons build/ALL/gem5.opt
 ```
 """
 
+import time
+
 from gem5.coherence_protocol import CoherenceProtocol
 from gem5.components.boards.x86_board import X86Board
 from gem5.components.memory.single_channel import SingleChannelDDR3_1600
@@ -91,7 +93,7 @@ processor = SimpleSwitchableProcessor(
     starting_core_type=CPUTypes.KVM,
     switch_core_type=CPUTypes.TIMING,
     isa=ISA.X86,
-    num_cores=2,
+    num_cores=1,
 )
 
 # Here we set up the board. The X86Board allows for FS mode (full system) or
@@ -121,15 +123,21 @@ board.set_workload(workload)
 # See src/python/gem5/simulate/exit_handler.py for more information on which
 # behaviors map to which hypercalls, and what the default behaviors are.
 
+sim_start_time = 0
+
 
 class CustomKernelBootedExitHandler(ExitHandler, hypercall_num=1):
     @overrides(ExitHandler)
     def _process(self, simulator: "Simulator") -> None:
         print("First exit: kernel booted")
+        print(
+            "Time to boot, ms: ",
+            (time.time_ns() - sim_start_time) // 1000 / 1000,
+        )
 
     @overrides(ExitHandler)
     def _exit_simulation(self) -> bool:
-        return False
+        return True
 
 
 class CustomAfterBootExitHandler(ExitHandler, hypercall_num=2):
@@ -151,6 +159,8 @@ class AfterBootScriptExitHandler(ExitHandler, hypercall_num=3):
     def _exit_simulation(self) -> bool:
         return True
 
+
+sim_start_time = time.time_ns()
 
 simulator = Simulator(board=board)
 

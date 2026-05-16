@@ -38,6 +38,8 @@ scons build/ALL/gem5.opt -j`nproc`
 ```
 """
 
+import time
+
 from gem5.coherence_protocol import CoherenceProtocol
 from gem5.components.boards.x86_board import X86Board
 from gem5.components.cachehierarchies.ruby.mesi_two_level_cache_hierarchy import (
@@ -127,11 +129,16 @@ board.set_workload(workload)
 class CustomKernelBootedExitHandler(ExitHandler, hypercall_num=1):
     @overrides(ExitHandler)
     def _process(self, simulator: "Simulator") -> None:
+        global sim_start_time
         print("First exit: kernel booted")
+        print(
+            "Time to boot, ms: ",
+            (time.time_ns() - sim_start_time) // 1000 / 1000,
+        )
 
     @overrides(ExitHandler)
     def _exit_simulation(self) -> bool:
-        return False
+        return True
 
 
 class SwitchProcessorAfterBootExitHandler(AfterBootExitHandler):
@@ -157,5 +164,7 @@ class AfterBootScriptExitHandler(ExitHandler, hypercall_num=3):
 
 
 simulator = Simulator(board=board)
+
+sim_start_time = time.time_ns()
 
 simulator.run()

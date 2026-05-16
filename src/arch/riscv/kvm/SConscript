@@ -1,0 +1,11 @@
+Import('*')
+
+if not env['CONF']['USE_RISCV_ISA'] or env['CONF']['KVM_ISA'] != 'riscv':
+    Return()
+
+SimObject(
+    'RiscvKvmCPU.py',
+    sim_objects=['RiscvKvmCPU'],
+    tags=['riscv kvm']
+)
+Source('riscv_cpu.cc', tags=['riscv kvm'])
